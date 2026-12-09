@@ -1,0 +1,42 @@
+name: Build debug APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create debug keystore
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="debug-${GITHUB_RUN_NUMBER}"
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n1)
+          cp "$APK" ObsidianOS-debug-${GITHUB_RUN_NUMBER}.apk
+          gh release create "$TAG" ObsidianOS-debug-${GITHUB_RUN_NUMBER}.apk \
+            --title "ObsidianOS debug ${GITHUB_RUN_NUMBER}" \
+            --notes "Debug APK built from commit ${GITHUB_SHA}"
