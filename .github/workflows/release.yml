@@ -3,6 +3,7 @@ name: Release APK
 on:
   push:
     tags: ['v*']
+    branches: [feature/lightweight-shizuku-theme]
   workflow_dispatch:
 
 permissions:
